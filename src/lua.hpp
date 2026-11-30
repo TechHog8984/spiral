@@ -45,10 +45,10 @@ enum lua_Type {
 
 // clang-format off
 
-#define lua_isnil(L, n) (gamevalues::lua_type.trampoline(L, (n)) == LUA_TNIL)
-#define lua_istable(L, n) (gamevalues::lua_type.trampoline(L, (n)) == LUA_TTABLE)
+#define lua_isnil(L, n) (gamevalues::lua_type(L, (n)) == LUA_TNIL)
+#define lua_istable(L, n) (gamevalues::lua_type(L, (n)) == LUA_TTABLE)
 
-#define luaL_error(L, fmt, ...) gamevalues::luaL_errorL.trampoline(L, fmt, ##__VA_ARGS__)
+#define luaL_error(L, fmt, ...) gamevalues::luaL_errorL(L, fmt, ##__VA_ARGS__)
 
 // from currfuncname (has string "__namecall")
 #define luastate_namecall(L) *(uint64_t*)(L + 0x70)

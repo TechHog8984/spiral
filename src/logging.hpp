@@ -18,7 +18,7 @@ struct Log {
     size_t len;
 };
 
-inline std::vector<Log> log_list;
+std::vector<Log> &getLogList();
 
 void print(const std::string &content);
 

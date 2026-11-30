@@ -39,6 +39,11 @@ struct GameValue {
     T hook = nullptr;
     T trampoline = nullptr;
     std::unique_ptr<PLH::NatDetour> detour;
+
+    template <typename... Args>
+    decltype(auto) operator()(Args &&...args) const {
+        return trampoline(std::forward<Args>(args)...);
+    }
 };
 
 typedef int32_t (*luau_load_t)(uint8_t *L, const char *chunkname,

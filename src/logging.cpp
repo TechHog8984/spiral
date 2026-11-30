@@ -13,6 +13,12 @@
 
 namespace spiral::logging {
 
+static std::vector<Log> log_list;
+
+std::vector<Log> &getLogList() {
+    return log_list;
+}
+
 void print(const std::string &content) {
     fprintf(stdout, "[spiral] ");
     fwrite(content.c_str(), content.size(), 1, stdout);

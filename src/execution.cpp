@@ -27,9 +27,9 @@ void initializeState(uint8_t *game_state_in) {
 
     game_state = game_state_in;
 
-    spiral_state = gamevalues::lua_newthread.trampoline(game_state);
+    spiral_state = gamevalues::lua_newthread(game_state);
     lua::lua_ref(game_state, -1);
-    gamevalues::lua_settop.trampoline(game_state, -2);
+    gamevalues::lua_settop(game_state, -2);
 
     printf(
         "[spiral::execution.initializeState] main state: %p, spiral state: %p\n",
@@ -39,14 +39,14 @@ void initializeState(uint8_t *game_state_in) {
         auto L = spiral_state;
 
         // luaL_sandboxthread
-        gamevalues::lua_createtable.trampoline(L, 0, 0);
-        gamevalues::lua_createtable.trampoline(L, 0, 0);
-        gamevalues::lua_pushvalue.trampoline(L, LUA_GLOBALSINDEX);
-        gamevalues::lua_rawsetfield.trampoline(L, -2, "__index");
-        gamevalues::lua_setreadonly.trampoline(L, -1, true);
-        gamevalues::lua_setmetatable.trampoline(L, -2);
-        gamevalues::lua_replace.trampoline(L, LUA_GLOBALSINDEX);
-        // gamevalues::lua_setsafeenv.trampoline(L, LUA_GLOBALSINDEX, 1);
+        gamevalues::lua_createtable(L, 0, 0);
+        gamevalues::lua_createtable(L, 0, 0);
+        gamevalues::lua_pushvalue(L, LUA_GLOBALSINDEX);
+        gamevalues::lua_rawsetfield(L, -2, "__index");
+        gamevalues::lua_setreadonly(L, -1, true);
+        gamevalues::lua_setmetatable(L, -2);
+        gamevalues::lua_replace(L, LUA_GLOBALSINDEX);
+        // gamevalues::lua_setsafeenv(L, LUA_GLOBALSINDEX, 1);
     }
 
 
@@ -66,31 +66,31 @@ void onGameStateClose() {
 
 void runCode(const std::string &code) {
     size_t bytecode_size;
-    char *bytecode = gamevalues::luau_compile.trampoline(
-        code.c_str(), code.size(), NULL, &bytecode_size);
+    char *bytecode = gamevalues::luau_compile(
+        code.c_str(), code.size(), nullptr, &bytecode_size);
     if (bytecode == 0) {
         puts("[spiral::execution.runCode] failed to allocate bytecode.");
         return;
     }
 
-    uint8_t *L = gamevalues::lua_newthread.trampoline(spiral_state);
-    gamevalues::lua_settop.trampoline(spiral_state, -2);
+    uint8_t *L = gamevalues::lua_newthread(spiral_state);
+    gamevalues::lua_settop(spiral_state, -2);
 
-    int result = gamevalues::luau_load.trampoline(L, "@spiral", bytecode,
+    int result = gamevalues::luau_load(L, "@spiral", bytecode,
                                                   bytecode_size, 0);
     free(bytecode);
 
     if (result != 0) {
-        const char *error = gamevalues::lua_tolstring.trampoline(L, -1, NULL);
+        const char *error = gamevalues::lua_tolstring(L, -1, nullptr);
         printf("[spiral::execution.runCode] compile/load error: %s\n", error);
-        gamevalues::lua_settop.trampoline(L, -2);
+        gamevalues::lua_settop(L, -2);
         return;
     }
 
-    if (gamevalues::lua_pcall.trampoline(L, 0, 0, 0) != 0) {
-        const char *error = gamevalues::lua_tolstring.trampoline(L, -1, NULL);
+    if (gamevalues::lua_pcall(L, 0, 0, 0) != 0) {
+        const char *error = gamevalues::lua_tolstring(L, -1, nullptr);
         printf("[spiral::execution.runCode] runtime error: %s\n", error);
-        gamevalues::lua_settop.trampoline(L, -2);
+        gamevalues::lua_settop(L, -2);
         return;
     }
 }

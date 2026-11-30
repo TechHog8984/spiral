@@ -44,10 +44,10 @@ void hooked_luau_execute(uint8_t *L) {
 
             switch (job.tag) {
                 case jobs::Job::InitializeState: {
-                    gamevalues::lua_getfield.trampoline(L, LUA_GLOBALSINDEX,
+                    gamevalues::lua_getfield(L, LUA_GLOBALSINDEX,
                                                         "game");
-                    int game_type = gamevalues::lua_type.trampoline(L, -1);
-                    gamevalues::lua_settop.trampoline(L, -2);
+                    int game_type = gamevalues::lua_type(L, -1);
+                    gamevalues::lua_settop(L, -2);
 
                     // wait for game to be set
                     if (game_type != LUA_TUSERDATA) {
@@ -59,7 +59,7 @@ void hooked_luau_execute(uint8_t *L) {
                             jobs::queueJob(job);
                     } else
                         execution::initializeState(
-                            gamevalues::lua_mainthread.trampoline(L));
+                            gamevalues::lua_mainthread(L));
 
                     break;
                 }
@@ -92,15 +92,15 @@ void hooked_luau_execute(uint8_t *L) {
         anti_recursion = false;
     }
 
-    gamevalues::luau_execute.trampoline(L);
+    gamevalues::luau_execute(L);
 }
 
 void hooked_lua_close(uint8_t *L) {
-    uint8_t *main = gamevalues::lua_mainthread.trampoline(L);
+    uint8_t *main = gamevalues::lua_mainthread(L);
     if (execution::game_state && main == execution::game_state)
         execution::onGameStateClose();
 
-    gamevalues::lua_close.trampoline(L);
+    gamevalues::lua_close(L);
 }
 
 void *hooked_Vortex_newstate(void) {
@@ -109,7 +109,7 @@ void *hooked_Vortex_newstate(void) {
     // TODO: it looks like this function gets called when the user leaves the
     // game... why?
 
-    auto result = gamevalues::Vortex_newstate.trampoline();
+    auto result = gamevalues::Vortex_newstate();
 
     jobs::queueInitializeState();
 
@@ -119,7 +119,7 @@ void *hooked_Vortex_newstate(void) {
 int32_t hooked_luau_load(uint8_t *L, const char *chunkname, const char *data,
                          size_t size, int32_t env) {
     int32_t result =
-        gamevalues::luau_load.trampoline(L, chunkname, data, size, env);
+        gamevalues::luau_load(L, chunkname, data, size, env);
 
     jobs::Job job{.tag = jobs::Job::LuauLoadCapture,
                   .value = std::string(data, size)};
