@@ -8,7 +8,7 @@
 
 #pragma once
 
-// GAME VERSION: 0.10.3
+// GAME VERSION: 0.11.1
 // LUAU VERSION: ??? AT LEAST 0.738
 // DON'T FORGET TO UPDATE lua.hpp
 
@@ -50,11 +50,11 @@ typedef int32_t (*luau_load_t)(uint8_t *L, const char *chunkname,
                                const char *data, size_t size, int32_t env);
 inline GameValue<luau_load_t> luau_load{
     /*
-        find loadsafe from "%s: bytecode version mismatch (expected [%d..%d],
-       got %d)" string, then just follow the RunContext stuff
+        find loadsafe from "%s: bytecode version mismatch (expected %d, got %d)"
+       string, then just follow the RunContext stuff
     */
     .name = "luau_load",
-    .offset = 0x9322550,
+    .offset = 0x9eab450,
     .hook = hooks::hooked_luau_load};
 typedef char *(*luau_compile_t)(const char *source, size_t size,
                                 uint8_t *options, size_t *outsize);
@@ -66,7 +66,7 @@ inline GameValue<luau_compile_t> luau_compile{
         Luau::compile's only callsite is luau_compile
     */
     .name = "luau_compile",
-    .offset = 0x9325490};
+    .offset = 0x9eae390};
 typedef void (*luau_execute_t)(uint8_t *L);
 inline GameValue<luau_execute_t> luau_execute{
     // clang-format off
@@ -76,6 +76,8 @@ inline GameValue<luau_execute_t> luau_execute{
         think is supposed to be resume_continue) -> luau_execute
 
         OR
+
+        NOTE C stack overflow string seems outdated, but fastpcall seems to still work and is the best way to find it.
 
         performcall looks like this (note the "C stack overflow" string and FFlag::LuauFastpcall references):
         void* performcall(char* arg1, int64_t* arg2, int32_t arg3)
@@ -117,7 +119,7 @@ inline GameValue<luau_execute_t> luau_execute{
     */
     // clang-format on
     .name = "luau_execute",
-    .offset = 0x931ca30,
+    .offset = 0x9ea5930,
     .hook = hooks::hooked_luau_execute};
 
 
@@ -128,14 +130,14 @@ inline GameValue<lua_mainthread_t> lua_mainthread{
         otherwise just look above lua_absindex which is above lua_gettop
     */
     .name = "lua_mainthread",
-    .offset = 0x92ee9b0};
+    .offset = 0x9e778b0};
 typedef uint8_t *(*lua_newthread_t)(uint8_t *L);
 inline GameValue<lua_newthread_t> lua_newthread{
     /*
         coroutine.create ("isyieldable" string -> co_funcs -> cocreate)
     */
     .name = "lua_newthread",
-    .offset = 0x92f0d00};
+    .offset = 0x9e79c00};
 
 typedef void (*lua_close_t)(uint8_t *L);
 inline GameValue<lua_close_t> lua_close{
@@ -147,7 +149,7 @@ inline GameValue<lua_close_t> lua_close{
             and the smaller is lua_close
     */
     .name = "lua_close",
-    .offset = 0x9303d20,
+    .offset = 0x9e8cc20,
     .hook = hooks::hooked_lua_close};
 
 
@@ -182,7 +184,7 @@ inline GameValue<luaL_tolstring_t> luaL_tolstring{/*
                                                       "%s: 0x%016llx" string
                                                   */
                                                   .name = "luaL_tolstring",
-                                                  .offset = 0x92f4210};
+                                                  .offset = 0x9e7d110};
 
 typedef void (*luaL_errorL_t)(uint8_t *L, const char *fmt, ...);
 inline GameValue<luaL_errorL_t> luaL_errorL{/*
@@ -199,14 +201,14 @@ inline GameValue<luaL_checkany_t> luaL_checkany{
         "missing argument #%d" string
     */
     .name = "luaL_checkany",
-    .offset = 0x92f3530};
+    .offset = 0x9e7c430};
 typedef void (*luaL_checktype_t)(uint8_t *L, int narg, int t);
 inline GameValue<luaL_checktype_t> luaL_checktype{
     /*
-        table.foreachi ("foreachi" string -> tab_funcs -> tforeachi)
+        table.foreachi ("foreachi" string -> tab_funcs -> foreachi)
     */
     .name = "luaL_checktype",
-    .offset = 0x92f3500};
+    .offset = 0x9e7c400};
 
 
 typedef void (*lua_settop_t)(uint8_t *L, int idx);
@@ -214,7 +216,7 @@ inline GameValue<lua_settop_t> lua_settop{/*
                                               see lua_createtable
                                           */
                                           .name = "lua_settop",
-                                          .offset = 0x92f0dd0};
+                                          .offset = 0x9e79cd0};
 typedef int (*lua_gettop_t)(uint8_t *L);
 inline GameValue<lua_gettop_t> lua_gettop{
     /*
@@ -266,18 +268,22 @@ inline GameValue<lua_pcall_t> lua_pcall{
         so outer function of above is lua_pcall
     */
     .name = "lua_pcall",
-    .offset = 0x92f1e50};
+    .offset = 0x9e7ad50};
 
 
 typedef void (*lua_pushvalue_t)(uint8_t *L, int idx);
 inline GameValue<lua_pushvalue_t> lua_pushvalue{
+    // clang-format off
     /*
-        int64_t* luaL_findtable(char* arg1, int32_t arg2, int64_t* arg3, int32_t
-       arg4) { int64_t* result = arg3; lua_pushvalue(arg1, arg2); char* rbx_1;
+        int64_t* luaL_findtable(char* arg1, int32_t arg2, int64_t* arg3, int32_t arg4) {
+            int64_t* result = arg3;
+            lua_pushvalue(arg1, arg2);
+            char* rbx_1;
             ...
     */
+    // clang-format on
     .name = "lua_pushvalue",
-    .offset = 0x92f0eb0};
+    .offset = 0x9e79db0};
 
 typedef void (*lua_pushnil_t)(uint8_t *L);
 inline GameValue<lua_pushnil_t> lua_pushnil{
@@ -285,7 +291,7 @@ inline GameValue<lua_pushnil_t> lua_pushnil{
         coroutine.running ("isyieldable" string -> co_funcs -> corunning)
     */
     .name = "lua_pushnil",
-    .offset = 0x92f10b0};
+    .offset = 0x9e79fb0};
 
 typedef void (*lua_xmove_t)(uint8_t *from, uint8_t *to, int n);
 inline GameValue<lua_xmove_t> lua_xmove{
@@ -293,7 +299,7 @@ inline GameValue<lua_xmove_t> lua_xmove{
         coroutine.close ("isyieldable" string -> co_funcs -> coclose)
     */
     .name = "lua_xmove",
-    .offset = 0x92f0b30};
+    .offset = 0x9e79a30};
 
 
 typedef void (*lua_pushboolean_t)(uint8_t *L, int b);
@@ -302,23 +308,24 @@ inline GameValue<lua_pushboolean_t> lua_pushboolean{
         table.isfrozen ("foreachi" string -> tab_funcs -> tisfrozen)
     */
     .name = "lua_pushboolean",
-    .offset = 0x92f14b0};
+    .offset = 0x9e7a3b0};
 
 typedef void (*lua_pushcclosurek_t)(uint8_t *L, lua_CFunction fn,
                                     const char *debugname, int nup,
                                     lua_Continuation cont);
-inline GameValue<lua_pushcclosurek_t> lua_pushcclosurek{/*
-                                                            see lua_replace
-                                                        */
-                                                        .name = "lua_cclosurek",
-                                                        .offset = 0x92f1fc0};
+inline GameValue<lua_pushcclosurek_t> lua_pushcclosurek{
+    /*
+        see lua_replace
+    */
+    .name = "lua_pushcclosurek",
+    .offset = 0x9e7aec0};
 
 typedef void (*lua_pushlstring_t)(uint8_t *L, const char *s, size_t len);
 inline GameValue<lua_pushlstring_t> lua_pushlstring{/*
                                                         see lua_createtable
                                                     */
                                                     .name = "lua_pushlstring",
-                                                    .offset = 0x92f13a0};
+                                                    .offset = 0x9e7a2a0};
 
 typedef void (*lua_createtable_t)(uint8_t *L, int narray, int nrec);
 inline GameValue<lua_createtable_t> lua_createtable{
@@ -353,7 +360,7 @@ inline GameValue<lua_createtable_t> lua_createtable{
         ...
     */
     .name = "lua_createtable",
-    .offset = 0x92f1a40};
+    .offset = 0x9e7a940};
 
 
 typedef void (*lua_rawsetfield_t)(uint8_t *L, int idx, const char *k);
@@ -364,7 +371,7 @@ inline GameValue<lua_rawsetfield_t> lua_rawsetfield{
        luaH_setstr
     */
     .name = "lua_rawsetfield",
-    .offset = 0x92f0100};
+    .offset = 0x9e79000};
 typedef void (*lua_rawseti_t)(uint8_t *L, int idx, int n);
 inline GameValue<lua_rawseti_t> lua_rawseti{
     /*
@@ -395,7 +402,7 @@ inline GameValue<lua_getfield_t> lua_getfield{/*
                                                   see lua_createtable
                                               */
                                               .name = "lua_getfield",
-                                              .offset = 0x92f15d0};
+                                              .offset = 0x9e7a4d0};
 
 
 typedef int (*lua_getreadonly_t)(uint8_t *L, int objindex);
@@ -404,7 +411,7 @@ inline GameValue<lua_getreadonly_t> lua_getreadonly{
         table.isfrozen ("foreachi" string -> tab_funcs -> tisfrozen)
     */
     .name = "lua_getreadonly",
-    .offset = 0x92efec0};
+    .offset = 0x9e78dc0};
 typedef void (*lua_setreadonly_t)(uint8_t *L, int objindex, int enabled);
 inline GameValue<lua_setreadonly_t> lua_setreadonly{
     /*
@@ -418,7 +425,7 @@ inline GameValue<lua_setreadonly_t> lua_setreadonly{
         return 1;
     */
     .name = "lua_setreadonly",
-    .offset = 0x92efe50};
+    .offset = 0x9e78d50};
 
 typedef int (*lua_getmetatable_t)(uint8_t *L, int objindex);
 inline GameValue<lua_getmetatable_t> lua_getmetatable{
@@ -426,7 +433,7 @@ inline GameValue<lua_getmetatable_t> lua_getmetatable{
         luaL_getmetafield from luaL_callmeta (see lua_gettop)
     */
     .name = "lua_getmetatable",
-    .offset = 0x92f1b00};
+    .offset = 0x9e7aa00};
 typedef int (*lua_setmetatable_t)(uint8_t *L, int objindex);
 inline GameValue<lua_setmetatable_t> lua_setmetatable{
     /*
@@ -437,7 +444,7 @@ inline GameValue<lua_setmetatable_t> lua_setmetatable{
        also appears in luaopen_vector (see lua_setreadonly)
     */
     .name = "lua_setmetatable",
-    .offset = 0x92f0490};
+    .offset = 0x9e79390};
 
 
 typedef void (*lua_replace_t)(uint8_t *L, int idx);
@@ -485,29 +492,29 @@ inline GameValue<lua_setsafeenv_t> lua_setsafeenv{/*
                                                       just find setfenv
                                                   */
                                                   .name = "lua_setsafeenv",
-                                                  .offset = 0x92eff30};
+                                                  .offset = 0x9e78e30};
 
 typedef int (*lua_objlen_t)(uint8_t *L, int idx);
 inline GameValue<lua_objlen_t> lua_objlen{
     /*
-        table.foreachi ("foreachi" string -> tab_funcs -> tforeachi)
+        table.foreachi ("foreachi" string -> tab_funcs -> foreachi)
     */
     .name = "lua_objlen",
-    .offset = 0x92ef740};
+    .offset = 0x9e78640};
 
 typedef int (*lua_type_t)(uint8_t *L, int idx);
 inline GameValue<lua_type_t> lua_type{/*
                                           see lua_createtable
                                       */
                                       .name = "lua_type",
-                                      .offset = 0x92eece0};
+                                      .offset = 0x9e77be0};
 
 typedef int (*lua_toboolean_t)(uint8_t *L, int idx);
 inline GameValue<lua_toboolean_t> lua_toboolean{/*
                                                     luaL_tolstring
                                                 */
                                                 .name = "lua_toboolean",
-                                                .offset = 0x92ef270};
+                                                .offset = 0x9e78170};
 
 typedef char *(*luaA_toobject_t)(uint8_t *L, int idx);
 inline GameValue<luaA_toobject_t> luaA_toobject{
@@ -528,7 +535,7 @@ inline GameValue<luaA_toobject_t> luaA_toobject{
             }
     */
     .name = "luaA_toobject",
-    .offset = 0x92ee810};
+    .offset = 0x9e77710};
 
 
 inline GameValue<lua_CFunction> luaB_print{
@@ -552,7 +559,7 @@ inline GameValue<Vortex_newstate_t> Vortex_newstate{
         calls lua_newstate
     */
     .name = "Vortex_newstate",
-    .offset = 0x6f92660,
+    .offset = 0x76c1f50,
     .hook = hooks::hooked_Vortex_newstate};
 
 // clang-format off
