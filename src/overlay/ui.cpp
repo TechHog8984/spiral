@@ -6,9 +6,9 @@
     See the GPLv3 LICENSE file.
 */
 
+#include "core/jobs.hpp"
+#include "overlay/overlay.hpp"
 // clang-format off
-#include "jobs.hpp"
-#include "overlay.hpp"
 #define stbrp_setup_heuristic         nk_stbrp_setup_heuristic
 #define stbrp_setup_allow_out_of_mem  nk_stbrp_setup_allow_out_of_mem
 #define stbrp_init_target             nk_stbrp_init_target

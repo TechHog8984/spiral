@@ -6,13 +6,13 @@
     See the GPLv3 LICENSE file.
 */
 
-#include "execution.hpp"
+#include "lua/execution.hpp"
 
 #include <cstdint>
 
-#include "environment.hpp"
-#include "gamevalues.hpp"
-#include "lua.hpp"
+#include "game/gamevalues.hpp"
+#include "lua/environment.hpp"
+#include "lua/lua.hpp"
 
 namespace spiral::execution {
 
@@ -66,8 +66,8 @@ void onGameStateClose() {
 
 void runCode(const std::string &code) {
     size_t bytecode_size;
-    char *bytecode = gamevalues::luau_compile(
-        code.c_str(), code.size(), nullptr, &bytecode_size);
+    char *bytecode = gamevalues::luau_compile(code.c_str(), code.size(),
+                                              nullptr, &bytecode_size);
     if (bytecode == 0) {
         puts("[spiral::execution.runCode] failed to allocate bytecode.");
         return;
@@ -76,8 +76,8 @@ void runCode(const std::string &code) {
     uint8_t *L = gamevalues::lua_newthread(spiral_state);
     gamevalues::lua_settop(spiral_state, -2);
 
-    int result = gamevalues::luau_load(L, "@spiral", bytecode,
-                                                  bytecode_size, 0);
+    int result =
+        gamevalues::luau_load(L, "@spiral", bytecode, bytecode_size, 0);
     free(bytecode);
 
     if (result != 0) {

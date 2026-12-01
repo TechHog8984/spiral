@@ -10,11 +10,11 @@
 #include <cstdio>
 #include <thread>
 
-#include "application.hpp"
-#include "gamevalues.hpp"
-#include "jobs.hpp"
-#include "logging.hpp"
-#include "overlay.hpp"
+#include "core/application.hpp"
+#include "core/jobs.hpp"
+#include "core/logging.hpp"
+#include "game/gamevalues.hpp"
+#include "overlay/overlay.hpp"
 
 namespace spiral {
 

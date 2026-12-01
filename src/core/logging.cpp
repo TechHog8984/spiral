@@ -6,7 +6,7 @@
     See the GPLv3 LICENSE file.
 */
 
-#include "logging.hpp"
+#include "core/logging.hpp"
 
 #include <cstring>
 #include <string>

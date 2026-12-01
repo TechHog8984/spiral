@@ -8,7 +8,7 @@
 
 // vibecoded using Sonnet 5.5
 
-#include "x11util.hpp"
+#include "overlay/x11util.hpp"
 
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>

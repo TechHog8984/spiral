@@ -41,17 +41,20 @@ FetchContent_MakeAvailable(
 )
 
 set(SOURCES
-  src/application.cpp
-  src/environment.cpp
-  src/execution.cpp
-  src/gamevalues.cpp
-  src/hooks.cpp
-  src/jobs.cpp
-  src/logging.cpp
-  src/lua.cpp
-  src/overlay.cpp
-  src/ui.cpp
-  src/x11util.cpp
+  src/core/application.cpp
+  src/core/jobs.cpp
+  src/core/logging.cpp
+
+  src/game/gamevalues.cpp
+  src/game/hooks.cpp
+
+  src/lua/environment.cpp
+  src/lua/execution.cpp
+  src/lua/lua.cpp
+
+  src/overlay/overlay.cpp
+  src/overlay/ui.cpp
+  src/overlay/x11util.cpp
 
   src/entry.cpp
 )

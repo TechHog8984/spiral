@@ -17,8 +17,8 @@
 #include <memory>
 #include <tuple>
 
-#include "hooks.hpp"
-#include "lua.hpp"
+#include "game/hooks.hpp"
+#include "lua/lua.hpp"
 #include "polyhook2/Detour/NatDetour.hpp"
 
 namespace spiral::gamevalues {

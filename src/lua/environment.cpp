@@ -6,15 +6,15 @@
     See the GPLv3 LICENSE file.
 */
 
-#include "environment.hpp"
+#include "lua/environment.hpp"
 
 #include <cstdio>
 #include <string_view>
 
-#include "execution.hpp"
-#include "gamevalues.hpp"
-#include "logging.hpp"
-#include "lua.hpp"
+#include "core/logging.hpp"
+#include "game/gamevalues.hpp"
+#include "lua/execution.hpp"
+#include "lua/lua.hpp"
 
 namespace spiral::environment {
 

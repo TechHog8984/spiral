@@ -6,9 +6,9 @@
     See the GPLv3 LICENSE file.
 */
 
-#include "gamevalues.hpp"
+#include "game/gamevalues.hpp"
 
-#include "application.hpp"
+#include "core/application.hpp"
 
 namespace spiral::gamevalues {
 

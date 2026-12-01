@@ -6,19 +6,9 @@
     See the GPLv3 LICENSE file.
 */
 
-#include "lua.hpp"
+#include "lua/lua.hpp"
 
-#include "gamevalues.hpp"
-
-// NOTE: what the fuck...
-#define LUAI_MAXCSTACK 1000000
-
-#define LUA_REGISTRYINDEX (-LUAI_MAXCSTACK - 2000)
-#define LUA_ENVIRONINDEX (-LUAI_MAXCSTACK - 2001)
-#define LUA_GLOBALSINDEX (-LUAI_MAXCSTACK - 2002)
-
-typedef int (*lua_CFunction)(uint8_t *L);
-typedef int (*lua_Continuation)(uint8_t *L, int status);
+#include "game/gamevalues.hpp"
 
 namespace spiral::lua {
 
@@ -37,8 +27,7 @@ void lua_pushstring(uint8_t *L, const char *str) {
     gamevalues::lua_pushlstring(L, str, strlen(str));
 }
 
-int luaL_checkboolean(uint8_t* L, int narg)
-{
+int luaL_checkboolean(uint8_t *L, int narg) {
     gamevalues::luaL_checktype(L, narg, LUA_TBOOLEAN);
     return gamevalues::lua_toboolean(L, narg);
 }

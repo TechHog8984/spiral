@@ -8,7 +8,7 @@
 
 // vibecoded using Sonnet 5.5
 
-#include "overlay.hpp"
+#include "overlay/overlay.hpp"
 
 #include <raylib.h>
 #include <rlgl.h>
@@ -16,8 +16,8 @@
 
 #include <cstdio>
 
-#include "ui.hpp"
-#include "x11util.hpp"
+#include "overlay/ui.hpp"
+#include "overlay/x11util.hpp"
 
 namespace spiral::overlay {
 

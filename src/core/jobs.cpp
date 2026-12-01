@@ -6,7 +6,7 @@
     See the GPLv3 LICENSE file.
 */
 
-#include "jobs.hpp"
+#include "core/jobs.hpp"
 
 #include <sys/stat.h>
 #include <unistd.h>
@@ -32,7 +32,8 @@ void queueScript(const std::string &script) {
     queueJob(job);
 }
 void queueInitializeState() {
-    jobs::Job job{.tag = jobs::Job::InitializeState, .value = static_cast<int>(0)};
+    jobs::Job job{.tag = jobs::Job::InitializeState,
+                  .value = static_cast<int>(0)};
     jobs::queueJob(job);
 }
 

@@ -9,10 +9,10 @@
 #include <cstdint>
 #include <fstream>
 
-#include "execution.hpp"
-#include "gamevalues.hpp"
-#include "jobs.hpp"
-#include "lua.hpp"
+#include "core/jobs.hpp"
+#include "game/gamevalues.hpp"
+#include "lua/execution.hpp"
+#include "lua/lua.hpp"
 
 namespace spiral::hooks {
 
@@ -44,8 +44,7 @@ void hooked_luau_execute(uint8_t *L) {
 
             switch (job.tag) {
                 case jobs::Job::InitializeState: {
-                    gamevalues::lua_getfield(L, LUA_GLOBALSINDEX,
-                                                        "game");
+                    gamevalues::lua_getfield(L, LUA_GLOBALSINDEX, "game");
                     int game_type = gamevalues::lua_type(L, -1);
                     gamevalues::lua_settop(L, -2);
 
@@ -118,8 +117,7 @@ void *hooked_Vortex_newstate(void) {
 
 int32_t hooked_luau_load(uint8_t *L, const char *chunkname, const char *data,
                          size_t size, int32_t env) {
-    int32_t result =
-        gamevalues::luau_load(L, chunkname, data, size, env);
+    int32_t result = gamevalues::luau_load(L, chunkname, data, size, env);
 
     jobs::Job job{.tag = jobs::Job::LuauLoadCapture,
                   .value = std::string(data, size)};
