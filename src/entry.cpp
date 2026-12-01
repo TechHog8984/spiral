@@ -6,6 +6,7 @@
     See the GPLv3 LICENSE file.
 */
 
+#include <chrono>
 #include <cstdio>
 #include <thread>
 
@@ -13,6 +14,7 @@
 #include "gamevalues.hpp"
 #include "jobs.hpp"
 #include "logging.hpp"
+#include "overlay.hpp"
 
 namespace spiral {
 
@@ -38,6 +40,23 @@ void init() {
 
     puts("[spiral] reading and hooking game values...");
     if (!gamevalues::setup()) goto CLEANUP;
+
+    std::thread(overlay::init).detach();
+    {
+        bool done = false;
+        while (!done) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            switch (overlay::init_state) {
+                case overlay::Preinit:
+                    break;
+                case overlay::Failed:
+                    goto CLEANUP;
+                case overlay::Succeeded:
+                    done = true;
+                    break;
+            }
+        }
+    }
 
     puts("[spiral] initialization finished.");
 
@@ -67,6 +86,8 @@ void cleanup() {
         gamevalues::game_values);
 
     jobs::stopPipe();
+
+    overlay::cleanup();
 
     logging::cleanup();
 

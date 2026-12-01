@@ -22,7 +22,8 @@ bool setup() {
         [&pattern_fails, &hook_fails](auto &...items) {
             (
                 [&]() {
-                    printf("[spiral]   finding %s by %s...\n", items.name, items.has_pattern ? "pattern" : "offset");
+                    printf("[spiral]   finding %s by %s...\n", items.name,
+                           items.has_pattern ? "pattern" : "offset");
 
                     uintptr_t value = 0;
                     if (items.has_pattern) {
@@ -66,7 +67,9 @@ bool setup() {
                 [&]() {
                     if (items.hook) {
                         if (!items.value) {
-                            printf("[spiral]   skipping %s since we failed to find it.\n", items.name);
+                            printf(
+                                "[spiral]   skipping %s since we failed to find it.\n",
+                                items.name);
                             return;
                         }
 
