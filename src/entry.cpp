@@ -36,10 +36,12 @@ void init() {
     jobs::startPipe();
 
     puts("[spiral] reading application...");
-    if (!application::readApplication()) goto CLEANUP;
+    if (!application::readApplication())
+        goto CLEANUP;
 
     puts("[spiral] reading and hooking game values...");
-    if (!gamevalues::setup()) goto CLEANUP;
+    if (!gamevalues::setup())
+        goto CLEANUP;
 
     std::thread(overlay::init).detach();
     {
@@ -66,11 +68,14 @@ CLEANUP:
     cleanup();
 }
 
-__attribute((constructor)) void __entry() { std::thread(init).detach(); }
+__attribute((constructor)) void __entry() {
+    std::thread(init).detach();
+}
 
 void cleanup() {
     static bool cleanup_ran = false;
-    if (cleanup_ran) return;
+    if (cleanup_ran)
+        return;
     cleanup_ran = true;
 
     puts("[spiral] cleaning up...");
@@ -79,7 +84,8 @@ void cleanup() {
         [](auto &...items) {
             (
                 [&]() {
-                    if (items.detour) items.detour.reset();
+                    if (items.detour)
+                        items.detour.reset();
                 }(),
                 ...);
         },
@@ -94,6 +100,8 @@ void cleanup() {
     puts("[spiral] clean up finished.");
 }
 
-__attribute((destructor)) void __cleanup() { cleanup(); }
+__attribute((destructor)) void __cleanup() {
+    cleanup();
+}
 
 }  // namespace spiral

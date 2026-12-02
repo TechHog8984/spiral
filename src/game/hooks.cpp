@@ -11,6 +11,7 @@
 
 #include "core/jobs.hpp"
 #include "game/gamevalues.hpp"
+#include "lua/environment/drawing.hpp"
 #include "lua/execution.hpp"
 #include "lua/lua.hpp"
 
@@ -52,8 +53,7 @@ void hooked_luau_execute(uint8_t *L) {
                     if (game_type != LUA_TUSERDATA) {
                         auto &attempts = std::get<int>(job.value);
                         if (++attempts > 5000)
-                            puts(
-                                "[spiral] Did you inject into the Vortex after a game launch? Spiral doesn't support that, so please rejoin your game.");
+                            puts("[spiral] Failed to find game global.");
                         else
                             jobs::queueJob(job);
                     } else
@@ -70,19 +70,6 @@ void hooked_luau_execute(uint8_t *L) {
                         // std::string?
                         jobs::queueJob(job);
                     break;
-                case jobs::Job::LuauLoadCapture: {
-                    static size_t index = 0;
-
-                    auto &bytecode = std::get<std::string>(job.value);
-
-                    char name[256];
-                    snprintf(name, 256, "/tmp/spiral/script%zu.bin", index++);
-                    std::ofstream f(name, std::ios_base::binary);
-
-                    f << bytecode;
-                    f.close();
-                    break;
-                }
             }
 
             job_queue.pop();
@@ -119,9 +106,14 @@ int32_t hooked_luau_load(uint8_t *L, const char *chunkname, const char *data,
                          size_t size, int32_t env) {
     int32_t result = gamevalues::luau_load(L, chunkname, data, size, env);
 
-    jobs::Job job{.tag = jobs::Job::LuauLoadCapture,
-                  .value = std::string(data, size)};
-    jobs::queueJob(job);
+    static size_t index = 0;
+
+    char name[256];
+    snprintf(name, 256, "/tmp/spiral/script%zu.bin", index++);
+    std::ofstream f(name, std::ios_base::binary);
+
+    f << std::string_view(data, size);
+    f.close();
 
     return result;
 }

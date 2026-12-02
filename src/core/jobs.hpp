@@ -15,7 +15,10 @@
 namespace spiral::jobs {
 
 struct Job {
-    enum { InitializeState, ExecuteScript, LuauLoadCapture } tag;
+    enum {
+        InitializeState,
+        ExecuteScript
+    } tag;
 
     std::variant<std::monostate, int, std::string> value;
 };

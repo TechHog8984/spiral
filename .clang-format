@@ -1,6 +1,12 @@
 BasedOnStyle: Google
 IndentWidth: 4
 TabWidth: 4
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLambdasOnASingleLine: Inline
+AllowShortLoopsOnASingleLine: false
+BinPackArguments: true
 UseTab: Never
 DerivePointerAlignment: false
 PointerAlignment: Right

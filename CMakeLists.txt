@@ -48,7 +48,8 @@ set(SOURCES
   src/game/gamevalues.cpp
   src/game/hooks.cpp
 
-  src/lua/environment.cpp
+  src/lua/environment/drawing.cpp
+  src/lua/environment/environment.cpp
   src/lua/execution.cpp
   src/lua/lua.cpp
 

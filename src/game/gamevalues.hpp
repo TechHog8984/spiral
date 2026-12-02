@@ -210,6 +210,14 @@ inline GameValue<luaL_checktype_t> luaL_checktype{
     .name = "luaL_checktype",
     .offset = 0x9e7c400};
 
+typedef double (*luaL_checknumber_t)(uint8_t *L, int narg);
+inline GameValue<luaL_checknumber_t> luaL_checknumber{
+    /*
+        math.lerp ("randomseed" string -> mathlib -> math_lerp)
+    */
+    .name = "luaL_checknumber",
+    .offset = 0x9e7c520};
+
 
 typedef void (*lua_settop_t)(uint8_t *L, int idx);
 inline GameValue<lua_settop_t> lua_settop{/*
@@ -228,28 +236,32 @@ inline GameValue<lua_gettop_t> lua_gettop{
     .pattern = "f3 0f 1e fa 48 8b 47 08 48 2b 47 10 48 c1 f8 04",
     .has_pattern = true};
 
-/* HOW TO FIND lua_call
-    find luaL_callmeta from luaL_tolstring: (!lua_getmetatable comment
-   references this!) void* luaL_tolstring(char* L, int32_t idx, uint64_t* len)
+typedef void (*lua_call_t)(uint8_t *L, int nargs, int nresults);
+inline GameValue<lua_call_t> lua_call{
+    /*
+       find luaL_callmeta from luaL_tolstring: (!lua_getmetatable comment
+       references this!) void* luaL_tolstring(char* L, int32_t idx, uint64_t*
+       len)
 
-    {
-        ...
-        rax_2 = luaL_callmeta(L, idx, "__tostring");
-
-        if (!rax_2)
         {
             ...
+            rax_2 = luaL_callmeta(L, idx, "__tostring");
 
-    find lua_call from luaL_callmeta:
-    ...
-        lua_pushvalue(arg1, rbp);
-        lua_call(arg1, 1, 1);
-        return 1;
-    }
+            if (!rax_2)
+            {
+                ...
 
-    OR just tforeachi
-*/
+        find lua_call from luaL_callmeta:
+        ...
+            lua_pushvalue(arg1, rbp);
+            lua_call(arg1, 1, 1);
+            return 1;
+        }
 
+        OR just tforeachi
+    */
+    .name = "lua_call",
+    .offset = 0x9e79ec0};
 typedef int (*lua_pcall_t)(uint8_t *L, int nargs, int nresults, int errfunc);
 inline GameValue<lua_pcall_t> lua_pcall{
     /*
@@ -327,6 +339,14 @@ inline GameValue<lua_pushlstring_t> lua_pushlstring{/*
                                                     .name = "lua_pushlstring",
                                                     .offset = 0x9e7a2a0};
 
+typedef void (*lua_pushnumber_t)(uint8_t *L, double n);
+inline GameValue<lua_pushnumber_t> lua_pushnumber{
+    /*
+        math.lerp ("randomseed" string -> mathlib -> math_lerp)
+    */
+    .name = "lua_pushnumber",
+    .offset = 0x9e7a010};
+
 typedef void (*lua_createtable_t)(uint8_t *L, int narray, int nrec);
 inline GameValue<lua_createtable_t> lua_createtable{
     /*
@@ -395,6 +415,16 @@ inline GameValue<lua_rawget_t> lua_rawget{
     .pattern =
         "f3 0f 1e fa 55 48 63 ee 53 48 89 fb 48 83 ec 08 f6 47 01 04 75 6a 85 "
         "ed 7e 46 48 8b 43 10 48 c1 e5 04 48 8b 73",
+    .has_pattern = true};
+typedef int (*lua_rawgeti_t)(uint8_t *L, int idx, int n);
+inline GameValue<lua_rawgeti_t> lua_rawgeti{
+    /*
+        see lua_createtable
+    */
+    .name = "lua_rawgeti",
+    .pattern =
+        "f3 0f 1e fa 41 55 41 89 d5 41 54 49 89 fc 55 48 63 ee f6 47 01 04 0f "
+        "?? ?? ?? ?? 00 49 8b 44 24 08 49 8b 54 24 20 48 83 c0 10 48 39 42 10 72 ??",
     .has_pattern = true};
 
 typedef int (*lua_getfield_t)(uint8_t *L, int idx, const char *k);
@@ -489,7 +519,7 @@ inline GameValue<lua_replace_t> lua_replace{
 
 typedef void (*lua_setsafeenv_t)(uint8_t *L, int objindex, int enabled);
 inline GameValue<lua_setsafeenv_t> lua_setsafeenv{/*
-                                                      just find setfenv
+                                                      luaB_setfenv
                                                   */
                                                   .name = "lua_setsafeenv",
                                                   .offset = 0x9e78e30};
@@ -573,9 +603,10 @@ inline auto game_values = std::tie(
 
     luaL_errorL,
     luaL_checkany, luaL_checktype,
+    luaL_checknumber,
 
     lua_settop, lua_gettop,
-    lua_pcall,
+    lua_call, lua_pcall,
 
     lua_pushvalue,
     lua_pushnil,
@@ -584,9 +615,10 @@ inline auto game_values = std::tie(
     lua_pushboolean,
     lua_pushcclosurek,
     lua_pushlstring,
+    lua_pushnumber,
     lua_createtable,
 
-    lua_rawsetfield, lua_rawseti, lua_rawget,
+    lua_rawsetfield, lua_rawseti, lua_rawget, lua_rawgeti,
     lua_getfield,
 
     lua_getreadonly, lua_setreadonly,

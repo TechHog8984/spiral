@@ -5889,6 +5889,9 @@ struct nk_window {
     struct nk_window *next;
     struct nk_window *prev;
     struct nk_window *parent;
+
+    /* spiral */
+    bool is_dragging;
 };
 
 /*==============================================================
@@ -20581,6 +20584,8 @@ nk_panel_end(struct nk_context *ctx)
     if (!nk_panel_is_sub(layout->type))
         nk_push_scissor(out, nk_null_rect);
 
+    window->is_dragging = false;
+
     /* cache configuration data */
     scrollbar_size = style->window.scrollbar_size;
     panel_padding = nk_panel_get_padding(style, layout->type);
@@ -20777,6 +20782,7 @@ nk_panel_end(struct nk_context *ctx)
                     NK_BUTTON_LEFT, scaler, nk_true);
 
             if (left_mouse_down && left_mouse_click_in_scaler) {
+                window->is_dragging = true;
                 float delta_x = in->mouse.delta.x;
                 if (layout->flags & NK_WINDOW_SCALE_LEFT) {
                     delta_x = -delta_x;

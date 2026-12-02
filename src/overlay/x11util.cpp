@@ -31,7 +31,8 @@ bool init() {
     return g_dpy != nullptr;
 }
 void cleanup() {
-    if (g_dpy) XCloseDisplay(g_dpy);
+    if (g_dpy)
+        XCloseDisplay(g_dpy);
     g_dpy = nullptr;
 }
 
@@ -53,10 +54,13 @@ static bool getWindowPid(Window w, long &pid) {
 
 static bool isTargetClass(Window w) {
     XClassHint ch{};
-    if (!XGetClassHint(g_dpy, w, &ch)) return false;
+    if (!XGetClassHint(g_dpy, w, &ch))
+        return false;
     bool ok = ch.res_class && strcmp(ch.res_class, TARGET_CLASS) == 0;
-    if (ch.res_name) XFree(ch.res_name);
-    if (ch.res_class) XFree(ch.res_class);
+    if (ch.res_name)
+        XFree(ch.res_name);
+    if (ch.res_class)
+        XFree(ch.res_class);
     return ok;
 }
 
@@ -83,7 +87,8 @@ static GameWindow toGameWindow(Window w) {
 GameWindow findGameWindow() {
     if (g_cached) {
         GameWindow r = toGameWindow(g_cached);
-        if (r.ok) return r;
+        if (r.ok)
+            return r;
         g_cached = 0;
     }
 
@@ -103,11 +108,13 @@ GameWindow findGameWindow() {
     long bestArea = 0;
 
     for (unsigned long i = 0; i < n; i++) {
-        if (isOverlay(wins[i])) continue;
+        if (isOverlay(wins[i]))
+            continue;
 
         long pid = -1;
         bool pidOk = getWindowPid(wins[i], pid) && pid == getpid();
-        if (!pidOk && !isTargetClass(wins[i])) continue;
+        if (!pidOk && !isTargetClass(wins[i]))
+            continue;
 
         GameWindow r = toGameWindow(wins[i]);
         long area = (long)r.w * r.h;
@@ -124,7 +131,8 @@ GameWindow findGameWindow() {
 static Window g_overlay = 0;
 
 static Window findOverlay() {
-    if (g_overlay) return g_overlay;
+    if (g_overlay)
+        return g_overlay;
 
     Atom list = XInternAtom(g_dpy, "_NET_CLIENT_LIST", False);
     Atom t;
@@ -157,7 +165,8 @@ static void setInputHint(Window w, bool wantsFocus) {
 
 bool allowPassthrough() {
     Window ov = findOverlay();
-    if (!ov) return false;
+    if (!ov)
+        return false;
 
     XShapeCombineRectangles(g_dpy, ov, ShapeInput, 0, 0, nullptr, 0, ShapeSet,
                             0);
@@ -168,7 +177,8 @@ bool allowPassthrough() {
 
 void captureInputOn() {
     Window ov = findOverlay();
-    if (!ov) return;
+    if (!ov)
+        return;
 
     XShapeCombineMask(g_dpy, ov, ShapeInput, 0, 0, None, ShapeSet);
     setInputHint(ov, true);
@@ -178,12 +188,14 @@ void captureInputOn() {
 
 void captureInputOff() {
     Window ov = findOverlay();
-    if (!ov) return;
+    if (!ov)
+        return;
 
     XShapeCombineRectangles(g_dpy, ov, ShapeInput, 0, 0, nullptr, 0, ShapeSet,
                             0);
     setInputHint(ov, false);
-    if (g_cached) XSetInputFocus(g_dpy, g_cached, RevertToParent, CurrentTime);
+    if (g_cached)
+        XSetInputFocus(g_dpy, g_cached, RevertToParent, CurrentTime);
     XFlush(g_dpy);
 }
 

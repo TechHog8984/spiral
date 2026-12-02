@@ -11,7 +11,8 @@
 #include <cstdint>
 
 #include "game/gamevalues.hpp"
-#include "lua/environment.hpp"
+#include "lua/environment/drawing.hpp"
+#include "lua/environment/environment.hpp"
 #include "lua/lua.hpp"
 
 namespace spiral::execution {
@@ -21,7 +22,8 @@ uint8_t *spiral_state = nullptr;
 
 void initializeState(uint8_t *game_state_in) {
     // don't initialize if there's an active game state still
-    if (game_state) return;
+    if (game_state)
+        return;
 
     puts("[spiral::execution.initializeState] initializing...");
 
@@ -47,6 +49,25 @@ void initializeState(uint8_t *game_state_in) {
         gamevalues::lua_setmetatable(L, -2);
         gamevalues::lua_replace(L, LUA_GLOBALSINDEX);
         // gamevalues::lua_setsafeenv(L, LUA_GLOBALSINDEX, 1);
+
+        int top = gamevalues::lua_gettop(L);
+
+        // game:GetService("RunService").RenderStepped:Connect(drawing_process)
+
+        gamevalues::lua_getfield(L, LUA_GLOBALSINDEX, "game");
+        gamevalues::lua_getfield(L, -1, "GetService");
+        gamevalues::lua_pushvalue(L, -2);
+        lua::lua_pushstring(L, "RunService");
+        gamevalues::lua_call(L, 2, 1);
+
+        gamevalues::lua_getfield(L, -1, "RenderStepped");
+        gamevalues::lua_getfield(L, -1, "Connect");
+        gamevalues::lua_pushvalue(L, -2);
+        gamevalues::lua_pushcclosurek(L, environment::drawing::process,
+                                      "drawing_process", 0, nullptr);
+        gamevalues::lua_call(L, 2, 1);
+
+        gamevalues::lua_settop(L, top);
     }
 
 
@@ -57,10 +78,11 @@ void initializeState(uint8_t *game_state_in) {
 
 void onGameStateClose() {
     puts("[spiral::execution.onGameStateClose] cleaning up...");
-    // TODO: cleanup old state
-    // there isn't anything to do rn because all we'd do is unref but the
-    // state is being closed anyway
+
     game_state = nullptr;
+
+    environment::drawing::clearRenderConnectionList();
+
     puts("[spiral::execution.onGameStateClose] clean up finished.");
 }
 

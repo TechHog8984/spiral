@@ -15,7 +15,9 @@
 #include <unistd.h>
 
 #include <cstdio>
+#include <vector>
 
+#include "lua/environment/drawing.hpp"
 #include "overlay/ui.hpp"
 #include "overlay/x11util.hpp"
 
@@ -55,12 +57,11 @@ void init() {
         //     break;
         // }
 
-        if (closed) break;
+        if (closed)
+            break;
 
-        if (!passthrough) {
+        if (!passthrough)
             passthrough = x11util::allowPassthrough();
-            if (show_menu) x11util::captureInputOn();
-        }
 
         x11util::GameWindow game_window = x11util::findGameWindow();
         if (game_window.ok) {
@@ -80,26 +81,20 @@ void init() {
         {
             static bool last_insert = false;
             bool insert = x11util::isKeyDown(XK_Insert);
-            if (insert && !last_insert) {
+            if (insert && !last_insert)
                 show_menu = !show_menu;
-
-                if (show_menu)
-                    x11util::captureInputOn();
-                else
-                    x11util::captureInputOff();
-            }
             last_insert = insert;
         }
 
         BeginDrawing();
         ClearBackground(BLANK);
 
-        ui::newFrame();
-        if (show_menu) ui::showMenu();
+        ui::newFrame(show_menu);
 
         {
-            const char *text = "spiral by techhog";
-            int size = 20;
+            char text[256];
+            snprintf(text, 256, "spiral by techhog - %d fps", GetFPS());
+            int size = 18;
 
             int measured = MeasureText(text, size);
             int posx = window_width - measured - 5;
@@ -109,23 +104,49 @@ void init() {
             DrawText(text, posx + 3, posy + 3, 20, (Color){0, 0, 0, 130});
         }
 
+        {
+            static std::vector<environment::drawing::RenderJob> job_queue;
+            environment::drawing::swapJobQueue(job_queue);
+
+            for (const auto &job : job_queue) {
+                switch (job.tag) {
+                    case environment::drawing::RenderJob::Line:
+                        DrawLineEx(Vector2{static_cast<float>(job.line.x1),
+                                           static_cast<float>(job.line.y1)},
+                                   Vector2{static_cast<float>(job.line.x2),
+                                           static_cast<float>(job.line.y2)},
+                                   job.line.thickness, RED);
+                        break;
+                }
+            }
+
+            job_queue.clear();
+        }
+
         ui::render();
+
         EndDrawing();
     }
 }
 
 void cleanup() {
-    if (closed) return;
+    if (closed)
+        return;
     closed = true;
 
-    if (init_state != Succeeded) return;
+    if (init_state != Succeeded)
+        return;
 
     CloseWindow();
     ui::cleanup();
     x11util::cleanup();
 }
 
-void raylibFlush() { rlDrawRenderBatchActive(); }
-void raylibResyncBlend() { rlSetBlendMode(RL_BLEND_ALPHA); }
+void raylibFlush() {
+    rlDrawRenderBatchActive();
+}
+void raylibResyncBlend() {
+    rlSetBlendMode(RL_BLEND_ALPHA);
+}
 
 }  // namespace spiral::overlay

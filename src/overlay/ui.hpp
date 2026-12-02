@@ -13,8 +13,7 @@ namespace spiral::ui {
 void init();
 void cleanup();
 
-void newFrame();
-void showMenu();
+void newFrame(bool show_menu);
 void render();
 
 }  // namespace spiral::ui

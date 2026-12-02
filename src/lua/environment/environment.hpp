@@ -15,4 +15,3 @@ namespace spiral::environment {
 void apply(uint8_t *L);
 
 }  // namespace spiral::environment
-

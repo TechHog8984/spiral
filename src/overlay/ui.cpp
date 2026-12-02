@@ -8,6 +8,7 @@
 
 #include "core/jobs.hpp"
 #include "overlay/overlay.hpp"
+#include "overlay/x11util.hpp"
 // clang-format off
 #define stbrp_setup_heuristic         nk_stbrp_setup_heuristic
 #define stbrp_setup_allow_out_of_mem  nk_stbrp_setup_allow_out_of_mem
@@ -56,13 +57,17 @@ void init() {
 
     nk_textedit_init_default(&edit);
 }
-void cleanup() { nk_glfw3_shutdown(&glfw); }
+void cleanup() {
+    nk_glfw3_shutdown(&glfw);
+}
 
-void newFrame() { nk_glfw3_new_frame(&glfw); }
-void showMenu() {
+void showMenu(bool *active) {
     if (nk_begin(nk, "Executor", nk_rect(50, 50, 230, 250),
                  NK_WINDOW_BORDER | NK_WINDOW_MOVABLE | NK_WINDOW_SCALABLE |
                      NK_WINDOW_MINIMIZABLE | NK_WINDOW_TITLE)) {
+        *active = nk_window_is_any_hovered(nk) ||
+                  (nk->current && nk->current->is_dragging);
+
         nk_layout_row_dynamic(nk, 120, 1);
         nk_edit_buffer(nk, NK_EDIT_BOX, &edit, nk_filter_default);
 
@@ -77,6 +82,22 @@ void showMenu() {
         // nk_label(nk, "hi", NK_TEXT_LEFT);
     }
     nk_end(nk);
+}
+static bool last_active_state = false;
+void newFrame(bool show_menu) {
+    nk_glfw3_new_frame(&glfw);
+
+    bool active = false;
+    if (show_menu)
+        ui::showMenu(&active);
+
+    if (active != last_active_state) {
+        if (active)
+            x11util::captureInputOn();
+        else
+            x11util::captureInputOff();
+    }
+    last_active_state = active;
 }
 
 void render() {

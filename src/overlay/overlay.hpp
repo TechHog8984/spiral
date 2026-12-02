@@ -10,7 +10,14 @@
 
 namespace spiral::overlay {
 
-inline enum InitState { Preinit, Failed, Succeeded } init_state = Preinit;
+inline enum InitState {
+    Preinit,
+    Failed,
+    Succeeded
+} init_state = Preinit;
+
+extern int window_width;
+extern int window_height;
 
 inline bool closed = false;
 

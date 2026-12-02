@@ -20,6 +20,13 @@
 typedef int (*lua_CFunction)(uint8_t *L);
 typedef int (*lua_Continuation)(uint8_t *L, int status);
 
+struct luaL_Reg {
+    const char *name;
+    lua_CFunction func;
+};
+
+#define LUA_TNONE (-1)
+
 enum lua_Type {
     LUA_TNIL,
     LUA_TBOOLEAN,

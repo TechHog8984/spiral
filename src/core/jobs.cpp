@@ -46,7 +46,8 @@ constexpr const char *pipe_path = "/tmp/spiral/pipe";
 static std::atomic_bool pipe_running = false;
 
 void startPipe() {
-    if (std::filesystem::exists(pipe_path)) std::filesystem::remove(pipe_path);
+    if (std::filesystem::exists(pipe_path))
+        std::filesystem::remove(pipe_path);
 
     mkfifo(pipe_path, 0666);
 

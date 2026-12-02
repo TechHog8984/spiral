@@ -6,23 +6,28 @@
     See the GPLv3 LICENSE file.
 */
 
-#include "lua/environment.hpp"
+#include "lua/environment/environment.hpp"
 
 #include <cstdio>
 #include <string_view>
 
 #include "core/logging.hpp"
 #include "game/gamevalues.hpp"
+#include "lua/environment/drawing.hpp"
 #include "lua/execution.hpp"
 #include "lua/lua.hpp"
 
-namespace spiral::environment {
+using namespace spiral::gamevalues;
 
-using namespace gamevalues;
+namespace spiral::environment {
 
 inline void add(uint8_t *L, const char *name, lua_CFunction func) {
     lua_pushcclosurek(L, func, name, 0, nullptr);
     lua_rawsetfield(L, LUA_GLOBALSINDEX, name);
+}
+inline void registerLib(uint8_t *L, luaL_Reg *lib) {
+    for (luaL_Reg *r = lib; r->name; r++)
+        add(L, r->name, r->func);
 }
 
 void apply(uint8_t *L) {
@@ -34,7 +39,8 @@ void apply(uint8_t *L) {
 
         int n = lua_gettop(L);
         for (int i = 1; i <= n; i++) {
-            if (i > 1) content += '\t';
+            if (i > 1)
+                content += '\t';
 
             size_t l;
             const char *s = luaL_tolstring(L, i, &l);
@@ -52,7 +58,8 @@ void apply(uint8_t *L) {
     add(L, "getrawmetatable", [](uint8_t *L) -> int {
         luaL_checkany(L, 1);
 
-        if (!lua_getmetatable(L, 1)) lua_pushnil(L);
+        if (!lua_getmetatable(L, 1))
+            lua_pushnil(L);
         return 1;
     });
     add(L, "setrawmetatable", [](uint8_t *L) -> int {
@@ -104,6 +111,8 @@ void apply(uint8_t *L) {
 
         return 1;
     });
+
+    registerLib(L, drawing::lib);
 
     lua_setreadonly(L, LUA_GLOBALSINDEX, true);
 }
