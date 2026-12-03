@@ -27,6 +27,11 @@ void lua_pushstring(uint8_t *L, const char *str) {
     gamevalues::lua_pushlstring(L, str, strlen(str));
 }
 
+lua_CFunction lua_tocfunction(uint8_t *L, int idx) {
+    auto o = gamevalues::luaA_toobject(L, idx);
+    return (!iscfunction(o)) ? NULL : (lua_CFunction) clvalue_f(clvalue(o));
+}
+
 int luaL_checkboolean(uint8_t *L, int narg) {
     gamevalues::luaL_checktype(L, narg, LUA_TBOOLEAN);
     return gamevalues::lua_toboolean(L, narg);

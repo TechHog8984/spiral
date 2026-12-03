@@ -13,12 +13,17 @@
 #include "game/gamevalues.hpp"
 #include "lua/environment/drawing.hpp"
 #include "lua/environment/environment.hpp"
+#include "lua/environment/spiraltask.hpp"
 #include "lua/lua.hpp"
+
+using namespace spiral::gamevalues;
 
 namespace spiral::execution {
 
 uint8_t *game_state = nullptr;
 uint8_t *spiral_state = nullptr;
+
+lua_CFunction task_defer = nullptr;
 
 void initializeState(uint8_t *game_state_in) {
     // don't initialize if there's an active game state still
@@ -29,9 +34,9 @@ void initializeState(uint8_t *game_state_in) {
 
     game_state = game_state_in;
 
-    spiral_state = gamevalues::lua_newthread(game_state);
+    spiral_state = lua_newthread(game_state);
     lua::lua_ref(game_state, -1);
-    gamevalues::lua_settop(game_state, -2);
+    lua_settop(game_state, -2);
 
     printf(
         "[spiral::execution.initializeState] main state: %p, spiral state: %p\n",
@@ -40,34 +45,47 @@ void initializeState(uint8_t *game_state_in) {
     {
         auto L = spiral_state;
 
-        // luaL_sandboxthread
-        gamevalues::lua_createtable(L, 0, 0);
-        gamevalues::lua_createtable(L, 0, 0);
-        gamevalues::lua_pushvalue(L, LUA_GLOBALSINDEX);
-        gamevalues::lua_rawsetfield(L, -2, "__index");
-        gamevalues::lua_setreadonly(L, -1, true);
-        gamevalues::lua_setmetatable(L, -2);
-        gamevalues::lua_replace(L, LUA_GLOBALSINDEX);
-        // gamevalues::lua_setsafeenv(L, LUA_GLOBALSINDEX, 1);
+        {
+            // luaL_sandboxthread
+            lua_createtable(L, 0, 0);
+            lua_createtable(L, 0, 0);
+            lua_pushvalue(L, LUA_GLOBALSINDEX);
+            lua_rawsetfield(L, -2, "__index");
+            lua_setreadonly(L, -1, true);
+            lua_setmetatable(L, -2);
+            lua_replace(L, LUA_GLOBALSINDEX);
+            // lua_setsafeenv(L, LUA_GLOBALSINDEX, 1);
+        }
 
-        int top = gamevalues::lua_gettop(L);
+        {
+            lua_getfield(L, LUA_GLOBALSINDEX, "task");
+            lua_getfield(L, -1, "defer");
 
-        // game:GetService("RunService").RenderStepped:Connect(drawing_process)
+            task_defer = lua::lua_tocfunction(L, -1);
 
-        gamevalues::lua_getfield(L, LUA_GLOBALSINDEX, "game");
-        gamevalues::lua_getfield(L, -1, "GetService");
-        gamevalues::lua_pushvalue(L, -2);
-        lua::lua_pushstring(L, "RunService");
-        gamevalues::lua_call(L, 2, 1);
+            lua_settop(L, -3);
+        }
 
-        gamevalues::lua_getfield(L, -1, "RenderStepped");
-        gamevalues::lua_getfield(L, -1, "Connect");
-        gamevalues::lua_pushvalue(L, -2);
-        gamevalues::lua_pushcclosurek(L, environment::drawing::process,
-                                      "drawing_process", 0, nullptr);
-        gamevalues::lua_call(L, 2, 1);
+        {
+            // game:GetService("RunService").RenderStepped:Connect(environment::renderStepped)
 
-        gamevalues::lua_settop(L, top);
+            int top = lua_gettop(L);
+
+            lua_getfield(L, LUA_GLOBALSINDEX, "game");
+            lua_getfield(L, -1, "GetService");
+            lua_pushvalue(L, -2);
+            lua::lua_pushstring(L, "RunService");
+            lua_call(L, 2, 1);
+
+            lua_getfield(L, -1, "RenderStepped");
+            lua_getfield(L, -1, "Connect");
+            lua_pushvalue(L, -2);
+            lua_pushcclosurek(L, environment::renderStepped,
+                              "spiral_renderStepped", 0, nullptr);
+            lua_call(L, 2, 1);
+
+            lua_settop(L, top);
+        }
     }
 
 
@@ -80,39 +98,55 @@ void onGameStateClose() {
     puts("[spiral::execution.onGameStateClose] cleaning up...");
 
     game_state = nullptr;
+    task_defer = nullptr;
 
-    environment::drawing::clearRenderConnectionList();
+    environment::drawing::reset();
+    environment::spiraltask::reset();
 
     puts("[spiral::execution.onGameStateClose] clean up finished.");
 }
 
 void runCode(const std::string &code) {
     size_t bytecode_size;
-    char *bytecode = gamevalues::luau_compile(code.c_str(), code.size(),
-                                              nullptr, &bytecode_size);
+    char *bytecode =
+        luau_compile(code.c_str(), code.size(), nullptr, &bytecode_size);
     if (bytecode == 0) {
         puts("[spiral::execution.runCode] failed to allocate bytecode.");
         return;
     }
 
-    uint8_t *L = gamevalues::lua_newthread(spiral_state);
-    gamevalues::lua_settop(spiral_state, -2);
+    // NOTE: our threads do not work with the task scheduler yet, so do not
+    // enable this
+    constexpr bool use_defer = false;
 
-    int result =
-        gamevalues::luau_load(L, "@spiral", bytecode, bytecode_size, 0);
+    uint8_t *L = lua_newthread(spiral_state);
+    lua_settop(spiral_state, -2);
+
+    if (use_defer)
+        lua_pushcclosurek(L, task_defer, "task.defer", 0, nullptr);
+
+    int result = luau_load(L, "@spiral", bytecode, bytecode_size, 0);
     free(bytecode);
 
     if (result != 0) {
-        const char *error = gamevalues::lua_tolstring(L, -1, nullptr);
+        const char *error = lua_tolstring(L, -1, nullptr);
         printf("[spiral::execution.runCode] compile/load error: %s\n", error);
-        gamevalues::lua_settop(L, -2);
+        lua_settop(L, -2);
         return;
     }
 
-    if (gamevalues::lua_pcall(L, 0, 0, 0) != 0) {
-        const char *error = gamevalues::lua_tolstring(L, -1, nullptr);
+    /*
+        FIXME: ignore below we NEED to integrate with task scheduler (we need thread metadata)
+        for any yielding to work
+
+        ~~we need to use lua_resume for yielding, but task.defer should take care
+        of that for us so we should be good to just pcall it~~
+    */
+    if (lua_iserror(lua_pcall(L, use_defer, 0, 0))) {
+    // if (lua_iserror(lua_resume(L, spiral_state, 0))) {
+        const char *error = lua_tolstring(L, -1, nullptr);
         printf("[spiral::execution.runCode] runtime error: %s\n", error);
-        gamevalues::lua_settop(L, -2);
+        lua_settop(L, -2);
         return;
     }
 }

@@ -33,10 +33,10 @@ struct RenderJob {
 };
 
 extern luaL_Reg lib[];
-int process(uint8_t *L);
+void process(uint8_t *L);
 
 void swapJobQueue(std::vector<RenderJob> &local_queue);
 
-void clearRenderConnectionList();
+void reset();
 
 }  // namespace spiral::environment::drawing

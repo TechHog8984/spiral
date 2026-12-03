@@ -64,14 +64,12 @@ luaL_Reg lib[] = {
 };
 // clang-format on
 
-int process(uint8_t *L) {
+void process(uint8_t *L) {
     job_queue.clear();
     for (const auto &ref : render_connection_list) {
         gamevalues::lua_rawgeti(L, LUA_REGISTRYINDEX, ref);
         gamevalues::lua_pcall(L, 0, 0, 0);
     }
-
-    return 0;
 }
 
 void swapJobQueue(std::vector<RenderJob> &local_queue) {
@@ -79,7 +77,7 @@ void swapJobQueue(std::vector<RenderJob> &local_queue) {
     local_queue.swap(job_queue);
 }
 
-void clearRenderConnectionList() {
+void reset() {
     render_connection_list.clear();
 }
 

@@ -50,6 +50,7 @@ set(SOURCES
 
   src/lua/environment/drawing.cpp
   src/lua/environment/environment.cpp
+  src/lua/environment/spiraltask.cpp
   src/lua/execution.cpp
   src/lua/lua.cpp
 

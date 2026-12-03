@@ -14,6 +14,7 @@
 #include "core/logging.hpp"
 #include "game/gamevalues.hpp"
 #include "lua/environment/drawing.hpp"
+#include "lua/environment/spiraltask.hpp"
 #include "lua/execution.hpp"
 #include "lua/lua.hpp"
 
@@ -21,13 +22,15 @@ using namespace spiral::gamevalues;
 
 namespace spiral::environment {
 
+template <bool global = true>
 inline void add(uint8_t *L, const char *name, lua_CFunction func) {
     lua_pushcclosurek(L, func, name, 0, nullptr);
-    lua_rawsetfield(L, LUA_GLOBALSINDEX, name);
+    lua_rawsetfield(L, global ? LUA_GLOBALSINDEX : -2, name);
 }
+template <bool global = true>
 inline void registerLib(uint8_t *L, luaL_Reg *lib) {
     for (luaL_Reg *r = lib; r->name; r++)
-        add(L, r->name, r->func);
+        add<global>(L, r->name, r->func);
 }
 
 void apply(uint8_t *L) {
@@ -114,7 +117,21 @@ void apply(uint8_t *L) {
 
     registerLib(L, drawing::lib);
 
-    lua_setreadonly(L, LUA_GLOBALSINDEX, true);
+    // lua_createtable(L, 0, 0);
+    // registerLib<false>(L, spiraltask::lib);
+    // lua_rawsetfield(L, LUA_GLOBALSINDEX, "spiraltask");
+}
+
+int renderStepped(uint8_t *L) {
+    int top = lua_gettop(L);
+
+    drawing::process(L);
+    lua_settop(L, top);
+
+    // spiraltask::process(L);
+    // lua_settop(L, top);
+
+    return 0;
 }
 
 }  // namespace spiral::environment

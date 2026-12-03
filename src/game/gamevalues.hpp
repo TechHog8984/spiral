@@ -539,6 +539,25 @@ inline GameValue<lua_type_t> lua_type{/*
                                       .name = "lua_type",
                                       .offset = 0x9e77be0};
 
+
+typedef int (*lua_resume_t)(uint8_t *L, uint8_t *from, int nargs);
+inline GameValue<lua_resume_t> lua_resume{
+    /*
+        auxresume ("isyieldable" string -> co_funcs -> luaopen_coroutine ->
+       coresumey -> auxresume)
+    */
+    .name = "lua_resume",
+    .offset = 0x9e7f710};
+
+typedef int (*lua_yield_t)(uint8_t *L);
+inline GameValue<lua_yield_t> lua_yield{
+    /*
+        coroutine.yield ("isyieldable" string -> co_funcs -> coyield)
+    */
+    .name = "lua_yield",
+    .offset = 0x9e7f3b0};
+
+
 typedef int (*lua_toboolean_t)(uint8_t *L, int idx);
 inline GameValue<lua_toboolean_t> lua_toboolean{/*
                                                     luaL_tolstring
@@ -628,6 +647,9 @@ inline auto game_values = std::tie(
     lua_setsafeenv,
     lua_objlen,
     lua_type,
+
+    lua_resume,
+    lua_yield,
 
     lua_toboolean,
 

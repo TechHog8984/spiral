@@ -13,5 +13,6 @@
 namespace spiral::environment {
 
 void apply(uint8_t *L);
+int renderStepped(uint8_t *L);
 
 }  // namespace spiral::environment

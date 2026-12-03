@@ -28,7 +28,7 @@ struct luaL_Reg {
 #define LUA_TNONE (-1)
 
 enum lua_Type {
-    LUA_TNIL,
+    LUA_TNIL = 0,
     LUA_TBOOLEAN,
 
     LUA_TLIGHTUSERDATA,
@@ -49,8 +49,20 @@ enum lua_Type {
     LUA_TUPVAL,
     LUA_TDEADKEY,
 };
+enum lua_Status
+{
+    LUA_OK = 0,
+    LUA_YIELD,
+    LUA_ERRRUN,
+    LUA_ERRSYNTAX,
+    LUA_ERRMEM,
+    LUA_ERRERR,
+    LUA_BREAK,
+};
 
 // clang-format off
+
+#define lua_iserror(s) (s != LUA_OK && s != LUA_YIELD && s != LUA_BREAK)
 
 #define lua_isnil(L, n) (gamevalues::lua_type(L, (n)) == LUA_TNIL)
 #define lua_istable(L, n) (gamevalues::lua_type(L, (n)) == LUA_TTABLE)
@@ -61,6 +73,21 @@ enum lua_Type {
 #define luastate_namecall(L) *(uint64_t*)(L + 0x70)
 #define getstr(ts) &((char*)ts)[0x18]
 
+// from anywhere that pushes anything
+#define ttype(o) (*(uint32_t*)((char*)o + 0xc))
+
+#define clvalue(o) (*(uint64_t*)o)
+// from luau lua_tocfunction. verify at luaF_newCclosure / luaF_newLclosure
+#define clvalue_isc(v) (*(uint8_t*)((char*)v + 3))
+/*
+    from luau lua_tocfunction.
+    verify at lua_pushcclosurek after luaF_newCclosure call
+*/
+#define clvalue_f(o) (*(lua_CFunction*)(o + 0x18))
+
+#define iscfunction(o) (ttype(o) == LUA_TFUNCTION && clvalue_isc(clvalue(o)))
+
+
 // clang-format on
 
 namespace spiral::lua {
@@ -68,6 +95,8 @@ namespace spiral::lua {
 int lua_ref(uint8_t *L, int idx);
 // NOTE: doesn't push nil
 void lua_pushstring(uint8_t *L, const char *str);
+
+lua_CFunction lua_tocfunction(uint8_t *L, int idx);
 
 int luaL_checkboolean(uint8_t *L, int narg);
 
